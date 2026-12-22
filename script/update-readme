@@ -1,0 +1,29 @@
+#!/usr/bin/env ruby
+# Regenerate the Formulae section of README.md from Formula/*.rb.
+
+readme_path = File.expand_path("../README.md", __dir__)
+start_marker = "<!-- formulae:start -->"
+end_marker = "<!-- formulae:end -->"
+
+rows = Dir[File.expand_path("../Formula/*.rb", __dir__)].sort.map do |path|
+  source = File.read(path)
+  name = File.basename(path, ".rb")
+  desc = source[/^\s*desc\s+"([^"]+)"/, 1] or abort "missing desc in #{path}"
+  homepage = source[/^\s*homepage\s+"([^"]+)"/, 1]
+  label = homepage ? "[#{name}](#{homepage})" : name
+  "| #{label} | #{desc} |"
+end
+
+table = [
+  "| Formula | Description |",
+  "| --- | --- |",
+  *rows
+].join("\n")
+
+readme = File.read(readme_path)
+pattern = /#{Regexp.escape(start_marker)}.*?#{Regexp.escape(end_marker)}/m
+replacement = "#{start_marker}\n#{table}\n#{end_marker}"
+abort "markers not found in #{readme_path}" unless readme.match?(pattern)
+
+File.write(readme_path, readme.sub(pattern, replacement))
+puts "Updated #{readme_path} with #{rows.length} formula(e)."
